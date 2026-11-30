@@ -1,0 +1,26 @@
+[
+    {
+        "merged": "com.agriindia.app-merged_res-5:/drawable_ic_launcher_round.png.flat",
+        "source": "com.agriindia.app-main-7:/drawable/ic_launcher_round.png"
+    },
+    {
+        "merged": "C:\\Users\\Avinash\\.gradle\\daemon\\8.5\\com.agriindia.app-merged_res-5:\\xml_backup_rules.xml.flat",
+        "source": "C:\\Users\\Avinash\\.gradle\\daemon\\8.5\\com.agriindia.app-main-7:\\xml\\backup_rules.xml"
+    },
+    {
+        "merged": "C:\\Users\\Avinash\\.gradle\\daemon\\8.5\\com.agriindia.app-merged_res-5:\\xml_data_extraction_rules.xml.flat",
+        "source": "C:\\Users\\Avinash\\.gradle\\daemon\\8.5\\com.agriindia.app-main-7:\\xml\\data_extraction_rules.xml"
+    },
+    {
+        "merged": "com.agriindia.app-merged_res-5:/drawable_app_logo.png.flat",
+        "source": "com.agriindia.app-main-7:/drawable/app_logo.png"
+    },
+    {
+        "merged": "com.agriindia.app-merged_res-5:/drawable_ic_launcher.png.flat",
+        "source": "com.agriindia.app-main-7:/drawable/ic_launcher.png"
+    },
+    {
+        "merged": "C:\\Users\\Avinash\\.gradle\\daemon\\8.5\\com.agriindia.app-merged_res-5:\\drawable_ic_launcher.xml.flat",
+        "source": "C:\\Users\\Avinash\\.gradle\\daemon\\8.5\\com.agriindia.app-main-7:\\drawable\\ic_launcher.xml"
+    }
+]

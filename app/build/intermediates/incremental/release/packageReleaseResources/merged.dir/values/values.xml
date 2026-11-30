@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="accent_amber">#D97706</color>
+    <color name="amber_chip">#FEF3C7</color>
+    <color name="background_light">#F8FAFC</color>
+    <color name="blue_chip">#E0F2FE</color>
+    <color name="green_chip">#DCFCE7</color>
+    <color name="primary_dark_emerald">#047857</color>
+    <color name="primary_emerald">#059669</color>
+    <color name="soil_brown">#92400E</color>
+    <color name="surface_card">#FFFFFF</color>
+    <color name="text_primary">#0F172A</color>
+    <color name="text_secondary">#64748B</color>
+    <string name="app_name">Agri India</string>
+    <string name="cart">Cart</string>
+    <string name="check_eligibility">Check Yojna Eligibility</string>
+    <string name="gcm_defaultSenderId" translatable="false">627805708409</string>
+    <string name="google_api_key" translatable="false">AIzaSyAGG83MlcAq_qnvwvBu7hbpIBo2Qr1vjps</string>
+    <string name="google_app_id" translatable="false">1:627805708409:android:344a1c99cce169fa3bf4a8</string>
+    <string name="google_crash_reporting_api_key" translatable="false">AIzaSyAGG83MlcAq_qnvwvBu7hbpIBo2Qr1vjps</string>
+    <string name="google_storage_bucket" translatable="false">agriindia-90030.firebasestorage.app</string>
+    <string name="kisan_mitra">Kisan Mitra AI</string>
+    <string name="nav_articles">Gyan</string>
+    <string name="nav_bazaar">Bazaar</string>
+    <string name="nav_community">Chopal</string>
+    <string name="nav_mandi">Mandi Rates</string>
+    <string name="nav_weather">Weather</string>
+    <string name="nav_yojna">Yojnas</string>
+    <string name="project_id" translatable="false">agriindia-90030</string>
+    <string name="search_placeholder">Search commodities, schemes, or products...</string>
+    <style name="Theme.AgriIndia" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@color/primary_dark_emerald</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

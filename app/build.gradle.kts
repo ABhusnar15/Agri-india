@@ -1,8 +1,17 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("com.google.gms.google-services")
     id("kotlin-kapt")
+}
+
+val localProps = Properties().apply {
+    val localPropsFile = rootProject.file("local.properties")
+    if (localPropsFile.exists()) {
+        localPropsFile.inputStream().use { load(it) }
+    }
 }
 
 android {
@@ -25,11 +34,12 @@ android {
     signingConfigs {
         create("release") {
             val keystoreFile = file("release-key.jks")
-            if (keystoreFile.exists()) {
+            val releasePassword = localProps.getProperty("RELEASE_STORE_PASSWORD")
+            if (keystoreFile.exists() && !releasePassword.isNullOrBlank()) {
                 storeFile = keystoreFile
-                storePassword = "AgriIndia2026Pass"
-                keyAlias = "agriindia-release"
-                keyPassword = "AgriIndia2026Pass"
+                storePassword = releasePassword
+                keyAlias = localProps.getProperty("RELEASE_KEY_ALIAS", "agriindia-release")
+                keyPassword = localProps.getProperty("RELEASE_KEY_PASSWORD", releasePassword)
             }
         }
     }
@@ -38,7 +48,7 @@ android {
         release {
             isMinifyEnabled = false
             val keystoreFile = file("release-key.jks")
-            if (keystoreFile.exists()) {
+            if (keystoreFile.exists() && !localProps.getProperty("RELEASE_STORE_PASSWORD").isNullOrBlank()) {
                 signingConfig = signingConfigs.getByName("release")
             }
             proguardFiles(
@@ -47,19 +57,24 @@ android {
             )
         }
     }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_1_8
         targetCompatibility = JavaVersion.VERSION_1_8
     }
+
     kotlinOptions {
         jvmTarget = "1.8"
     }
+
     buildFeatures {
         compose = true
     }
+
     composeOptions {
         kotlinCompilerExtensionVersion = "1.5.8"
     }
+
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
@@ -82,13 +97,16 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.navigation:navigation-compose:2.7.7")
 
-    // Firebase Suite (Auth, Firestore, Storage, Analytics, Functions)
+    // Firebase Suite (BoM 33.2.0 — compatible with Kotlin 1.9.22 & AGP 8.2.2)
     implementation(platform("com.google.firebase:firebase-bom:33.2.0"))
-    implementation("com.google.firebase:firebase-auth-ktx")
-    implementation("com.google.firebase:firebase-firestore-ktx")
-    implementation("com.google.firebase:firebase-storage-ktx")
-    implementation("com.google.firebase:firebase-analytics-ktx")
-    implementation("com.google.firebase:firebase-functions-ktx")
+    implementation("com.google.firebase:firebase-auth")
+    implementation("com.google.firebase:firebase-firestore")
+    implementation("com.google.firebase:firebase-storage")
+    implementation("com.google.firebase:firebase-analytics")
+    implementation("com.google.firebase:firebase-functions")
+    // Optional: uncomment if needed
+    // implementation("com.google.firebase:firebase-database")
+    // implementation("com.google.firebase:firebase-messaging")
 
     // Razorpay Payment Gateway
     implementation("com.razorpay:checkout:1.6.33")
@@ -115,10 +133,3 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
-
-configurations.all {
-    resolutionStrategy {
-        force("com.google.firebase:firebase-common:21.0.0")
-    }
-}
-

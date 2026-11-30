@@ -1,0 +1,14 @@
+[
+    {
+        "merged": "com.agriindia.app-merged_res-5:/drawable_ic_launcher.xml.flat",
+        "source": "com.agriindia.app-main-6:/drawable/ic_launcher.xml"
+    },
+    {
+        "merged": "com.agriindia.app-merged_res-5:/xml_backup_rules.xml.flat",
+        "source": "com.agriindia.app-main-6:/xml/backup_rules.xml"
+    },
+    {
+        "merged": "com.agriindia.app-merged_res-5:/xml_data_extraction_rules.xml.flat",
+        "source": "com.agriindia.app-main-6:/xml/data_extraction_rules.xml"
+    }
+]
