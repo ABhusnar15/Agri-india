@@ -97,29 +97,26 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.navigation:navigation-compose:2.7.7")
 
-    // Firebase Suite (BoM 33.2.0 — compatible with Kotlin 1.9.22 & AGP 8.2.2)
+    // Firebase BoM and core artifacts
     implementation(platform("com.google.firebase:firebase-bom:33.2.0"))
     implementation("com.google.firebase:firebase-auth")
     implementation("com.google.firebase:firebase-firestore")
     implementation("com.google.firebase:firebase-storage")
     implementation("com.google.firebase:firebase-analytics")
     implementation("com.google.firebase:firebase-functions")
-    // Optional: uncomment if needed
-    // implementation("com.google.firebase:firebase-database")
-    // implementation("com.google.firebase:firebase-messaging")
 
-    // Razorpay Payment Gateway
+    // Razorpay payment gateway
     implementation("com.razorpay:checkout:1.6.33")
 
     // DataStore Preferences (session persistence)
     implementation("androidx.datastore:datastore-preferences:1.0.0")
 
-    // Coroutines & Location Services
+    // Coroutines & Location services
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.7.3")
     implementation("com.google.android.gms:play-services-location:21.1.0")
 
-    // Room Database (SQLite ORM)
+    // Room database
     implementation("androidx.room:room-runtime:2.6.1")
     implementation("androidx.room:room-ktx:2.6.1")
     kapt("androidx.room:room-compiler:2.6.1")

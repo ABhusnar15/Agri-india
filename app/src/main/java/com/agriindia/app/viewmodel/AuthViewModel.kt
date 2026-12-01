@@ -220,7 +220,9 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
         return when {
             message.contains("INVALID_LOGIN_CREDENTIALS", ignoreCase = true) ||
             message.contains("INVALID_EMAIL", ignoreCase = true) ||
-            message.contains("wrong password", ignoreCase = true) ->
+            message.contains("wrong password", ignoreCase = true) ||
+            message.contains("incorrect", ignoreCase = true) ||
+            message.contains("malformed", ignoreCase = true) ->
                 "Invalid email or password. Please try again."
             message.contains("EMAIL_EXISTS", ignoreCase = true) ||
             message.contains("already in use", ignoreCase = true) ->

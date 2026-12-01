@@ -1,4 +1,4 @@
- package com.agriindia.app.model
+package com.agriindia.app.model
 
 data class HourlyForecast(
     val hour: String,
@@ -125,18 +125,18 @@ data class MandiPrice(
 )
 
 data class Product(
-    val id: String,
-    val name: String,
-    val nameHi: String,
-    val category: String,
-    val price: Double,
-    val originalPrice: Double,
-    val rating: Double,
-    val reviewCount: Int,
-    val isSubsidyAvailable: Boolean,
-    val subsidyTag: String,
-    val seller: String,
-    val description: String
+    val id: String = "",
+    val name: String = "",
+    val nameHi: String = "",
+    val category: String = "",
+    val price: Double = 0.0,
+    val originalPrice: Double = 0.0,
+    val rating: Double = 0.0,
+    val reviewCount: Int = 0,
+    val isSubsidyAvailable: Boolean = false,
+    val subsidyTag: String = "",
+    val seller: String = "",
+    val description: String = ""
 )
 
 data class CartItem(
@@ -145,25 +145,25 @@ data class CartItem(
 )
 
 data class CommunityPost(
-    val id: String,
-    val authorName: String,
-    val authorState: String,
-    val timeAgo: String,
-    val category: String,
-    val content: String,
-    val contentHi: String,
-    val likesCount: Int,
-    val commentsCount: Int,
+    val id: String = "",
+    val authorName: String = "",
+    val authorState: String = "",
+    val timeAgo: String = "",
+    val category: String = "",
+    val content: String = "",
+    val contentHi: String = "",
+    val likesCount: Int = 0,
+    val commentsCount: Int = 0,
     val isVerifiedExpert: Boolean = false,
     val isLiked: Boolean = false,
     val comments: List<Comment> = emptyList()
 )
 
 data class Comment(
-    val id: String,
-    val author: String,
-    val text: String,
-    val timeAgo: String
+    val id: String = "",
+    val author: String = "",
+    val text: String = "",
+    val timeAgo: String = ""
 )
 
 data class Article(
@@ -187,11 +187,11 @@ enum class AppLanguage {
 // ---- Authentication Models ----
 
 data class User(
-    val uid: String,
-    val name: String,
-    val email: String,
-    val phone: String,
-    val state: String,
+    val uid: String = "",
+    val name: String = "",
+    val email: String = "",
+    val phone: String = "",
+    val state: String = "",
     val profileImageUrl: String? = null
 )
 
@@ -211,54 +211,54 @@ sealed class PaymentResult {
 }
 
 data class Order(
-    val orderId: String,
-    val userId: String,
-    val items: List<String>,
-    val totalAmount: Double,
-    val paymentId: String,
-    val paymentStatus: String, // "Paid", "Failed", "Pending"
-    val timestamp: Long
+    val orderId: String = "",
+    val userId: String = "",
+    val items: List<String> = emptyList(),
+    val totalAmount: Double = 0.0,
+    val paymentId: String = "",
+    val paymentStatus: String = "Pending", // "Paid", "Failed", "Pending"
+    val timestamp: Long = System.currentTimeMillis()
 )
 
 // ---- Advanced Agri Suite Models ----
 
 data class DroneBooking(
-    val id: String,
-    val cropName: String,
-    val cropNameHi: String,
-    val acreage: Double,
-    val sprayChemical: String,
-    val sprayChemicalHi: String,
-    val scheduledDate: String,
-    val status: String, // "Confirmed", "In Progress", "Completed", "Pending Pilot"
-    val pilotName: String,
-    val pilotPhone: String,
-    val batterySlotsNeeded: Int,
+    val id: String = "",
+    val cropName: String = "",
+    val cropNameHi: String = "",
+    val acreage: Double = 0.0,
+    val sprayChemical: String = "",
+    val sprayChemicalHi: String = "",
+    val scheduledDate: String = "",
+    val status: String = "Pending Pilot", // "Confirmed", "In Progress", "Completed", "Pending Pilot"
+    val pilotName: String = "",
+    val pilotPhone: String = "",
+    val batterySlotsNeeded: Int = 1,
     val baseRatePerAcre: Double = 600.0,
     val subsidyRate: Double = 0.50, // 50% Govt subsidy
-    val totalCost: Double,
-    val subsidySaved: Double
+    val totalCost: Double = 0.0,
+    val subsidySaved: Double = 0.0
 )
 
 data class SoilHealthReport(
-    val id: String,
-    val ph: Double,
-    val nitrogenKgPerHa: Double,
-    val phosphorusKgPerHa: Double,
-    val potassiumKgPerHa: Double,
-    val organicCarbonPercent: Double,
-    val zincPpm: Double,
-    val sulphurPpm: Double,
-    val soilCondition: String, // "Acidic", "Alkaline", "Normal/Optimal"
-    val nitrogenStatus: String, // "Low", "Medium", "High"
-    val phosphorusStatus: String,
-    val potassiumStatus: String,
-    val recommendationEn: String,
-    val recommendationHi: String,
-    val ureaKgAcre: Double,
-    val dapKgAcre: Double,
-    val mopKgAcre: Double,
-    val gypsumOrLimeKgAcre: Double
+    val id: String = "",
+    val ph: Double = 7.0,
+    val nitrogenKgPerHa: Double = 0.0,
+    val phosphorusKgPerHa: Double = 0.0,
+    val potassiumKgPerHa: Double = 0.0,
+    val organicCarbonPercent: Double = 0.0,
+    val zincPpm: Double = 0.0,
+    val sulphurPpm: Double = 0.0,
+    val soilCondition: String = "Normal/Optimal", // "Acidic", "Alkaline", "Normal/Optimal"
+    val nitrogenStatus: String = "Medium", // "Low", "Medium", "High"
+    val phosphorusStatus: String = "Medium",
+    val potassiumStatus: String = "Medium",
+    val recommendationEn: String = "",
+    val recommendationHi: String = "",
+    val ureaKgAcre: Double = 0.0,
+    val dapKgAcre: Double = 0.0,
+    val mopKgAcre: Double = 0.0,
+    val gypsumOrLimeKgAcre: Double = 0.0
 )
 
 data class LivestockDisease(
@@ -287,13 +287,12 @@ data class SolarPumpConfig(
 )
 
 data class FarmExpenseEntry(
-    val id: String,
-    val season: String, // "Kharif 2026", "Rabi 2025-26", "Zaid 2026"
-    val crop: String,
-    val entryType: String, // "Expense", "Revenue"
-    val category: String, // "Seeds", "Fertilizer", "Pesticide", "Labor", "Diesel/Tractor", "Harvest Sale"
-    val amount: Double,
-    val date: String,
-    val notes: String
+    val id: String = "",
+    val season: String = "", // "Kharif 2026", "Rabi 2025-26", "Zaid 2026"
+    val crop: String = "",
+    val entryType: String = "Expense", // "Expense", "Revenue"
+    val category: String = "", // "Seeds", "Fertilizer", "Pesticide", "Labor", "Diesel/Tractor", "Harvest Sale"
+    val amount: Double = 0.0,
+    val date: String = "",
+    val notes: String = ""
 )
-

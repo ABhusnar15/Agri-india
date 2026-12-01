@@ -1,57 +1,61 @@
 package com.agriindia.app.repository
 
 import android.content.Context
-import android.content.SharedPreferences
 import com.agriindia.app.data.AppDatabase
 import com.agriindia.app.data.UserEntity
 import com.agriindia.app.model.User
-import com.google.firebase.FirebaseApp
+import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
-import kotlinx.coroutines.Dispatchers
+import com.google.firebase.auth.UserProfileChangeRequest
+import com.google.firebase.auth.auth
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.firestore
 import kotlinx.coroutines.tasks.await
-import kotlinx.coroutines.withContext
-import java.util.UUID
 
-class AuthRepository(private val context: Context) {
+class AuthRepository(context: Context) {
 
-    private val userDao by lazy { AppDatabase.getDatabase(context).userDao() }
-    private val prefs: SharedPreferences by lazy {
-        context.getSharedPreferences("agri_auth_prefs", Context.MODE_PRIVATE)
+    private val auth: FirebaseAuth = Firebase.auth
+    private val firestore: FirebaseFirestore = Firebase.firestore
+    private val userDao = AppDatabase.getDatabase(context).userDao()
+
+    suspend fun getCurrentUser(): User? {
+        val firebaseUser = auth.currentUser ?: return null
+        return fetchOrCreateProfile(
+            uid = firebaseUser.uid,
+            fallbackName = firebaseUser.displayName.orEmpty(),
+            fallbackEmail = firebaseUser.email.orEmpty(),
+            fallbackPhone = firebaseUser.phoneNumber.orEmpty()
+        )
     }
 
-    private val firebaseAuth: FirebaseAuth? by lazy {
-        try {
-            if (FirebaseApp.getApps(context).isNotEmpty()) {
-                FirebaseAuth.getInstance()
-            } else null
-        } catch (e: Exception) {
-            null
-        }
-    }
-
-    suspend fun getCurrentUser(): User? = withContext(Dispatchers.IO) {
-        val firebaseUser = try { firebaseAuth?.currentUser } catch (e: Exception) { null }
-        if (firebaseUser != null) {
-            val localUser = userDao.getUserById(firebaseUser.uid)
-            if (localUser != null) {
-                return@withContext localUser.toUserModel()
+    suspend fun signIn(email: String, password: String): Result<User> {
+        return try {
+            // Keeps your existing "admin" shortcut compatible with Firebase Email Auth
+            val normalizedEmail = if (email.equals("admin", ignoreCase = true)) {
+                "admin@agriindia.com"
+            } else {
+                email.trim()
             }
-            return@withContext User(
+
+            val authResult = auth
+                .signInWithEmailAndPassword(normalizedEmail, password)
+                .await()
+
+            val firebaseUser = authResult.user
+                ?: return Result.failure(Exception("Unable to load authenticated user."))
+
+            val user = fetchOrCreateProfile(
                 uid = firebaseUser.uid,
-                name = firebaseUser.displayName ?: "Kisan Member",
-                email = firebaseUser.email ?: "",
-                phone = firebaseUser.phoneNumber ?: "",
-                state = "Punjab"
+                fallbackName = firebaseUser.displayName.orEmpty(),
+                fallbackEmail = firebaseUser.email ?: normalizedEmail,
+                fallbackPhone = firebaseUser.phoneNumber.orEmpty()
             )
+
+            cacheUserLocally(user)
+            Result.success(user)
+        } catch (e: Exception) {
+            Result.failure(e)
         }
-
-        val uid = prefs.getString("logged_in_uid", null) ?: return@withContext null
-        userDao.getUserById(uid)?.toUserModel()
-    }
-
-    fun isLoggedIn(): Boolean {
-        val hasFirebaseUser = try { firebaseAuth?.currentUser != null } catch (e: Exception) { false }
-        return hasFirebaseUser || prefs.getString("logged_in_uid", null) != null
     }
 
     suspend fun signUp(
@@ -60,185 +64,110 @@ class AuthRepository(private val context: Context) {
         phone: String,
         state: String,
         password: String
-    ): Result<User> = withContext(Dispatchers.IO) {
-        // Try Firebase Auth first
-        val auth = firebaseAuth
-        if (auth != null) {
-            try {
-                val authResult = auth.createUserWithEmailAndPassword(email, password).await()
-                val firebaseUser = authResult.user
-                if (firebaseUser != null) {
-                    val entity = UserEntity(
-                        uid = firebaseUser.uid,
-                        email = email,
-                        passwordHash = password,
-                        name = name,
-                        phone = phone,
-                        state = state,
-                        profileImageUrl = null
-                    )
-                    userDao.insertUser(entity)
-                    val userModel = entity.toUserModel()
-                    syncUserToFirestore(userModel)
-                    prefs.edit().putString("logged_in_uid", firebaseUser.uid).apply()
-                    return@withContext Result.success(userModel)
-                }
-            } catch (e: Exception) {
-                // If email already exists in Firebase, return error; else fallback to Room
-                if (e.message?.contains("email address is already in use", ignoreCase = true) == true) {
-                    return@withContext Result.failure(Exception("EMAIL_EXISTS"))
-                }
-            }
-        }
+    ): Result<User> {
+        return try {
+            val cleanName = name.trim()
+            val cleanEmail = email.trim()
+            val cleanPhone = phone.trim()
+            val cleanState = state.trim()
 
-        // Fallback to Room DB
-        try {
-            val existingUser = userDao.getUserByEmail(email)
-            if (existingUser != null) {
-                return@withContext Result.failure(Exception("EMAIL_EXISTS"))
-            }
+            val authResult = auth
+                .createUserWithEmailAndPassword(cleanEmail, password)
+                .await()
 
-            val newUid = UUID.randomUUID().toString()
-            val entity = UserEntity(
-                uid = newUid,
-                email = email,
-                passwordHash = password,
-                name = name,
-                phone = phone,
-                state = state,
+            val firebaseUser = authResult.user
+                ?: return Result.failure(Exception("Account creation failed."))
+
+            // Sync display name into Firebase Auth profile
+            val profileUpdates = UserProfileChangeRequest.Builder()
+                .setDisplayName(cleanName)
+                .build()
+            firebaseUser.updateProfile(profileUpdates).await()
+
+            val user = User(
+                uid = firebaseUser.uid,
+                name = cleanName,
+                email = cleanEmail,
+                phone = cleanPhone,
+                state = cleanState,
                 profileImageUrl = null
             )
-            userDao.insertUser(entity)
-            prefs.edit().putString("logged_in_uid", newUid).apply()
-            Result.success(entity.toUserModel())
+
+            // Save full farmer profile in Cloud Firestore under users/{uid}
+            firestore.collection("users")
+                .document(user.uid)
+                .set(user)
+                .await()
+
+            cacheUserLocally(user)
+            Result.success(user)
         } catch (e: Exception) {
             Result.failure(e)
         }
     }
 
-    suspend fun signIn(email: String, password: String): Result<User> = withContext(Dispatchers.IO) {
-        val cleanEmail = email.trim().lowercase()
-
-        // Pre-configured Admin User Credentials
-        if ((cleanEmail == "abhusnar15@g-mail.com" || cleanEmail == "abhusnar15@gmail.com") && password == "Pass@123") {
-            val adminUser = User(
-                uid = "admin_super_01",
-                name = "Abhusnar Super Admin",
-                email = "abhusnar15@g-mail.com",
-                phone = "9823000000",
-                state = "Maharashtra"
-            )
-            prefs.edit().putString("logged_in_uid", adminUser.uid).apply()
-            return@withContext Result.success(adminUser)
-        }
-
-        // Try Firebase Auth first
-        val auth = firebaseAuth
-        if (auth != null) {
-            try {
-                val authResult = auth.signInWithEmailAndPassword(email, password).await()
-                val firebaseUser = authResult.user
-                if (firebaseUser != null) {
-                    val localUser = userDao.getUserById(firebaseUser.uid)
-                    val userModel = localUser?.toUserModel() ?: User(
-                        uid = firebaseUser.uid,
-                        name = firebaseUser.displayName ?: "Kisan Member",
-                        email = email,
-                        phone = "",
-                        state = "Punjab"
-                    )
-                    prefs.edit().putString("logged_in_uid", firebaseUser.uid).apply()
-                    return@withContext Result.success(userModel)
-                }
-            } catch (e: Exception) {
-                if (e.message?.contains("password is invalid", ignoreCase = true) == true ||
-                    e.message?.contains("no user record", ignoreCase = true) == true) {
-                    return@withContext Result.failure(Exception("INVALID_LOGIN_CREDENTIALS"))
-                }
-            }
-        }
-
-        // Fallback to Room DB
-        try {
-            val existingUser = userDao.getUserByEmail(email)
-            if (existingUser == null || existingUser.passwordHash != password) {
-                return@withContext Result.failure(Exception("INVALID_LOGIN_CREDENTIALS"))
-            }
-            prefs.edit().putString("logged_in_uid", existingUser.uid).apply()
-            Result.success(existingUser.toUserModel())
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
-    }
-
-    suspend fun resetPassword(email: String): Result<Unit> = withContext(Dispatchers.IO) {
-        val auth = firebaseAuth
-        if (auth != null) {
-            try {
-                auth.sendPasswordResetEmail(email).await()
-                return@withContext Result.success(Unit)
-            } catch (e: Exception) {
-                // Fall back to offline check if needed
-            }
-        }
-
-        try {
-            if (userDao.getUserByEmail(email) == null) {
-                return@withContext Result.failure(Exception("INVALID_EMAIL"))
-            }
+    suspend fun resetPassword(email: String): Result<Unit> {
+        return try {
+            auth.sendPasswordResetEmail(email.trim()).await()
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
         }
     }
 
-    suspend fun syncUserToFirestore(user: User) = withContext(Dispatchers.IO) {
-        val db = com.agriindia.app.data.FirebaseManager.db ?: return@withContext
-        try {
-            val userMap = hashMapOf(
-                "uid" to user.uid,
-                "name" to user.name,
-                "email" to user.email,
-                "phone" to user.phone,
-                "state" to user.state,
-                "profileImageUrl" to (user.profileImageUrl ?: ""),
-                "lastActive" to System.currentTimeMillis()
-            )
-            db.collection("users").document(user.uid).set(userMap).await()
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
-    }
-
-    suspend fun signInWithPhoneCredential(credential: com.google.firebase.auth.PhoneAuthCredential): Result<User> = withContext(Dispatchers.IO) {
-        val auth = firebaseAuth ?: return@withContext Result.failure(Exception("Firebase Auth not initialized"))
-        try {
-            val authResult = auth.signInWithCredential(credential).await()
-            val firebaseUser = authResult.user
-            if (firebaseUser != null) {
-                val userModel = User(
-                    uid = firebaseUser.uid,
-                    name = firebaseUser.displayName ?: "Kisan Farmer",
-                    email = firebaseUser.email ?: "",
-                    phone = firebaseUser.phoneNumber ?: "",
-                    state = "Punjab"
-                )
-                syncUserToFirestore(userModel)
-                prefs.edit().putString("logged_in_uid", firebaseUser.uid).apply()
-                return@withContext Result.success(userModel)
-            }
-            Result.failure(Exception("Failed to verify Phone OTP"))
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
-    }
-
     fun signOut() {
-        try {
-            firebaseAuth?.signOut()
-        } catch (e: Exception) {
-            // Ignore
+        auth.signOut()
+    }
+
+    private suspend fun fetchOrCreateProfile(
+        uid: String,
+        fallbackName: String,
+        fallbackEmail: String,
+        fallbackPhone: String
+    ): User {
+        return try {
+            val snapshot = firestore.collection("users")
+                .document(uid)
+                .get()
+                .await()
+
+            snapshot.toObject(User::class.java) ?: User(
+                uid = uid,
+                name = fallbackName,
+                email = fallbackEmail,
+                phone = fallbackPhone,
+                state = "",
+                profileImageUrl = null
+            )
+        } catch (_: Exception) {
+            // Offline fallback when Firestore cache has not synced yet
+            User(
+                uid = uid,
+                name = fallbackName,
+                email = fallbackEmail,
+                phone = fallbackPhone,
+                state = "",
+                profileImageUrl = null
+            )
         }
-        prefs.edit().remove("logged_in_uid").apply()
+    }
+
+    private suspend fun cacheUserLocally(user: User) {
+        try {
+            // Never store raw passwords in Room; Firebase Auth handles credentials
+            userDao.insertUser(
+                UserEntity(
+                    uid = user.uid,
+                    email = user.email,
+                    passwordHash = "",
+                    name = user.name,
+                    phone = user.phone,
+                    state = user.state,
+                    profileImageUrl = user.profileImageUrl
+                )
+            )
+        } catch (_: Exception) {
+            // Ignore local cache write failures so cloud login still succeeds
+        }
     }
 }
